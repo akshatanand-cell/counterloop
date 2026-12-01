@@ -125,3 +125,47 @@ def estimate_t_dr(
     var_total = float(np.var(delta_q_hat_target, ddof=1) / n1 + np.var(corr, ddof=1) / n0)
     se = float(np.sqrt(max(var_total, 0.0)))
     return EstimatorOutput.from_point_and_se("TwoSample-T-DR", est, se, kappa=kappa)
+
+
+def estimate_dr_unweighted(
+    R0: np.ndarray,
+    q_hat_obs: np.ndarray,
+    w_action: np.ndarray,
+    q_hat_all_source: np.ndarray,
+    pi_0_source: np.ndarray,
+    pi_e_source: np.ndarray,
+    kappa: float = 1.0,
+) -> EstimatorOutput:
+    """Standard source-only Doubly Robust lift ignoring covariate drift (w_drift = 1)."""
+    delta_q_source = np.sum((pi_e_source - pi_0_source) * q_hat_all_source, axis=1)
+    psi = delta_q_source + (w_action - 1.0) * (R0 - q_hat_obs)
+    est = float(np.mean(psi))
+    se = float(np.std(psi, ddof=1) / np.sqrt(len(psi)))
+    return EstimatorOutput.from_point_and_se("Unweighted-DR", est, se, kappa=kappa)
+
+
+def estimate_dros(
+    R0: np.ndarray,
+    q_hat_obs: np.ndarray,
+    w_drift: np.ndarray,
+    w_action: np.ndarray,
+    delta_q_hat_target: np.ndarray,
+    shrinkage_lambda: float = 10.0,
+    kappa: float = 1.0,
+) -> EstimatorOutput:
+    """Doubly Robust with Optimistic Shrinkage (DRos, Su et al. 2020) baseline.
+
+    Applies shrinkage w_lambda = (lambda * w) / (w^2 + lambda) to combined weights.
+    """
+    w_tilde = w_drift * w_action
+    w_shrunk = (shrinkage_lambda * w_tilde) / (w_tilde ** 2 + shrinkage_lambda)
+    w_base_shrunk = (shrinkage_lambda * w_drift) / (w_drift ** 2 + shrinkage_lambda)
+    corr = (w_shrunk - w_base_shrunk) * (R0 - q_hat_obs)
+
+    est = float(np.mean(delta_q_hat_target) + np.mean(corr))
+    var_total = float(
+        np.var(delta_q_hat_target, ddof=1) / len(delta_q_hat_target)
+        + np.var(corr, ddof=1) / len(corr)
+    )
+    se = float(np.sqrt(max(var_total, 0.0)))
+    return EstimatorOutput.from_point_and_se("T-DRos", est, se, kappa=kappa)

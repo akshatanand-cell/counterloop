@@ -6,6 +6,8 @@ from counterloop.estimators import (
     estimate_t_ips,
     estimate_t_snips,
     estimate_t_dr,
+    estimate_dr_unweighted,
+    estimate_dros,
 )
 
 
@@ -64,3 +66,30 @@ def test_t_dm_and_t_ips_outputs():
     r0 = np.array([1.0, 0.5, 0.2, 0.3])
     ips = estimate_t_ips(r0, np.ones(4), np.full(4, 2.0))
     assert np.isclose(ips.estimated_lift, float(np.mean(r0)))
+
+
+def test_unweighted_dr_and_dros_finite_outputs():
+    rng = np.random.default_rng(19)
+    n0, n1 = 500, 300
+    r0 = rng.standard_normal(n0)
+    q0 = rng.standard_normal(n0) * 0.1
+    wd = np.ones(n0)
+    wa = rng.uniform(0.5, 2.0, size=n0)
+    q_all = np.zeros((n0, 3))
+    pi0 = np.full((n0, 3), 1.0 / 3.0)
+    pie = np.tile([0.7, 0.2, 0.1], (n0, 1))
+    dq1 = np.full(n1, -0.05)
+
+    unw = estimate_dr_unweighted(r0, q0, wa, q_all, pi0, pie)
+    dros = estimate_dros(r0, q0, wd, wa, dq1, shrinkage_lambda=10.0)
+    assert np.isfinite(unw.estimated_lift) and unw.standard_error > 0
+    assert np.isfinite(dros.estimated_lift) and dros.standard_error > 0
+
+
+def test_zozo_adapter_loads_bundled_sample():
+    from counterloop.zozo_adapter import load_zozo_campaign
+
+    logs = load_zozo_campaign("random", "all")
+    assert len(logs.X) == 10000
+    assert logs.n_actions == 80
+    assert 0.0 < logs.empirical_ctr < 0.05

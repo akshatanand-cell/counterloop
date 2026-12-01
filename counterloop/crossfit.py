@@ -42,9 +42,10 @@ def _make_regressor(backend: ModelBackend, random_state: int):
         if _HAS_LIGHTGBM and backend == "lightgbm":
             return (
                 LGBMRegressor(
-                    n_estimators=80,
+                    n_estimators=60,
                     max_depth=4,
                     learning_rate=0.08,
+                    n_jobs=1,
                     random_state=random_state,
                     verbose=-1,
                 ),

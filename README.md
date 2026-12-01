@@ -7,7 +7,9 @@
 CounterLoop is an **auditable Off-Policy Evaluation (OPE) pipeline** that estimates counterfactual deployment lift $\Delta V = V_1(\pi_e) - V_1(\pi_0)$ from logged bandit interactions under **covariate shift ($P_1(x) \neq P_0(x)$)** and **low propensity overlap**, governed by a Clopper-Pearson risk-controlled **Abstention Gate** and **Marginal Sensitivity** confounding bounds.
 
 📄 **Round 1 Technical Submission:** [CounterLoop_Problem3_Submission.pdf](docs/CounterLoop_Problem3_Submission.pdf) | [Abstract Markdown](docs/CounterLoop_Problem3_Abstract.md)  
-🧭 **Dec 1 Midway Checkpoint & Build Guide:** [MIDWAY_CHECKPOINT.md](MIDWAY_CHECKPOINT.md)
+📑 **Mentor Checkpoint Report (PDF):** [Mentor_Midway_Progress_Report.pdf](docs/Mentor_Midway_Progress_Report.pdf) | [Markdown Report](docs/Mentor_Midway_Progress_Report.md)  
+🧭 **Dec 1 Midway Checkpoint & Build Guide:** [MIDWAY_CHECKPOINT.md](MIDWAY_CHECKPOINT.md)  
+📊 **Reproducible Benchmark Sheets:** [Sheet 1: Multi-Estimator Drift CSV](results/benchmark_summary.csv) | [Sheet 2: Zozo OBD Real-Drift CSV](results/zozo_real_obd_sheet.csv)
 
 ---
 
@@ -79,6 +81,17 @@ Calibrated on Split A ($\tau^* = 0.0356$, $\kappa^* = 1.00$, 481 decided, 0 erro
 | **Ungated Baseline ($\tau = 0$)** | `523 / 582` | `45` | `8.60%` | `10.90%` | `89.9%` |
 
 $\Rightarrow$ **+5.3 pp higher decision coverage** than the static $0.05 N_0$ heuristic while strictly satisfying the $\le 1.0\%$ risk bound and eliminating all 45 ungated sign-flip errors.
+
+### 3. Priority-1 Multi-Estimator Sheet & Zozo Open Bandit Drift (`python scripts/build_benchmark_sheet.py`)
+* **Synthetic Drift Sweep (20 seeds at $\Delta\mu_x = 0.8\sigma$, $\Delta V^* = -0.03125$, `results/benchmark_summary.csv`):**
+  * `Naive` (`ridge`): `+0.09318` (RMSE `0.12482`, **100% Wrong-Sign Rate**)
+  * `Unweighted-DR` (`ridge`): `+0.09331` (RMSE `0.12494`, **100% Wrong-Sign Rate**)
+  * **`TwoSample-T-DR` (`ridge`)**: **`-0.03106`** (RMSE **`0.00470`**, **100% CI95 coverage**, **0% Wrong-Sign Rate**)
+  * **`TwoSample-T-DR` (`lightgbm 4.7.0`)**: **`-0.02927`** (RMSE **`0.00468`**, **100% CI95 coverage**, **0% Wrong-Sign Rate**)
+* **Zozo Open Bandit Real-Log Tilted Shift (`results/zozo_real_obd_sheet.csv`):** 20 strictly disjoint 5,000-row half-splits achieve **80.0% (16/20) empirical CI95 coverage** on sparse bundled sample clicks (~0.38% CTR).
+
+![RMSE and Sign-Flip Interception](results/benchmark_sign_flip_and_rmse.png)
+![Zozo Real-Log Covariate Shift Recovery](results/zozo_tilted_drift_recovery.png)
 
 ---
 
